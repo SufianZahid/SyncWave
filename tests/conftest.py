@@ -82,7 +82,9 @@ class Network:
 
 
 @pytest.fixture
-def make_network(tmp_path):
+def make_network(tmp_path, monkeypatch):
+    # Password hashing is slow on purpose; test_common.py covers the real value.
+    monkeypatch.setattr("common.crypto.PBKDF2_ROUNDS", 1000)
     networks = []
 
     def make(**settings):

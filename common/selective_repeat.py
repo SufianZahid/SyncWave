@@ -187,19 +187,25 @@ class Receiver:
         self.conn_id = conn_id
         self.progress = progress
         self.idle_limit = start_timeout
+        self._result = b"\x00"
+        self._sender = None
 
     def receive_file(self, path, size, sha256):
-        """Write the file and return True if its hash is correct."""
+        """Write the file and return True if its hash is correct.
+
+        Call linger() afterwards, before closing the socket.
+        """
         try:
             with open(path, "wb") as file:
-                digest, sender = self._receive_data(file, size)
+                digest, self._sender = self._receive_data(file, size)
         except OSError:
             remove_file(path)
             raise
         hash_ok = digest == sha256
         if not hash_ok:
             remove_file(path)
-        self._answer_fin(sender, hash_ok)
+        self._result = b"\x01" if hash_ok else b"\x00"
+        self._send(FIN_ACK, 0, self._sender, self._result)
         return hash_ok
 
     def _receive_data(self, file, size):
@@ -238,11 +244,10 @@ class Receiver:
     def _send(self, kind, seq, address, payload=b""):
         self.sock.sendto(HEADER.pack(MAGIC, kind, self.conn_id, seq) + payload, address)
 
-    def _answer_fin(self, sender, hash_ok):
-        result = b"\x01" if hash_ok else b"\x00"
-        self._send(FIN_ACK, 0, sender, result)
+    def linger(self):
+        """Answer FIN again if our FIN_ACK was lost, like TCP's TIME_WAIT."""
         deadline = time.monotonic() + LINGER
         while (remaining := deadline - time.monotonic()) > 0:
             packet = receive_packet(self.sock, self.conn_id, remaining)
             if packet and packet[0] == FIN:
-                self._send(FIN_ACK, 0, sender, result)
+                self._send(FIN_ACK, 0, self._sender, self._result)

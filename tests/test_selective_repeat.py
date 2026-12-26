@@ -21,6 +21,7 @@ def transfer(tmp_path, size, loss, sha256=None):
     def receive():
         receiver = sr.Receiver(receiver_sock, CONN_ID)
         result["ok"] = receiver.receive_file(copy, size, sha256 or sha256_file(source))
+        receiver.linger()
 
     thread = threading.Thread(target=receive)
     thread.start()

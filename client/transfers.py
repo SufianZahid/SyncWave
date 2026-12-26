@@ -215,6 +215,9 @@ class FileTransfers:
             receiver = selective_repeat.Receiver(
                 sock, selective_repeat.transfer_id(intro["token"]),
                 self._progress(intro["name"]), self._client.config.p2p_timeout)
-            if not receiver.receive_file(partial, intro["size"], intro["sha256"]):
-                raise ProtocolError(errors.HASH_MISMATCH, f"{intro['name']} arrived damaged")
-        self._keep(partial, intro, "udp")
+            hash_ok = receiver.receive_file(partial, intro["size"], intro["sha256"])
+            if hash_ok:
+                self._keep(partial, intro, "udp")
+            receiver.linger()
+        if not hash_ok:
+            raise ProtocolError(errors.HASH_MISMATCH, f"{intro['name']} arrived damaged")
