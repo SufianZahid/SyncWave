@@ -7,11 +7,13 @@ the receiver exactly how many bytes belong to the next message.
 import json
 import socket
 import struct
+import time
 
 from common import errors
 from common.errors import ProtocolError
 
 MAX_FRAME = 64 * 1024
+DRAIN_TIME = 2.0
 LENGTH_HEADER = struct.Struct("!I")  # network byte order, 4 bytes
 
 
@@ -73,3 +75,19 @@ def close_socket(sock):
     except OSError:
         pass
     sock.close()
+
+
+def drain(sock):
+    """Finish a connection after an ERROR when the peer may still be sending.
+
+    Closing with unread data makes TCP send a reset, which could destroy the
+    ERROR before the peer reads it. So stop sending, then discard the rest.
+    """
+    sock.shutdown(socket.SHUT_WR)
+    sock.settimeout(DRAIN_TIME)
+    deadline = time.monotonic() + DRAIN_TIME
+    try:
+        while time.monotonic() < deadline and sock.recv(65536):
+            pass
+    except TimeoutError:
+        pass
