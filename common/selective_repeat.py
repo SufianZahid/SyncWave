@@ -124,7 +124,6 @@ class Sender:
                     self._send_new(DATA, next_seq, file.read(PAYLOAD_SIZE))
                     next_seq += 1
                 self._wait_for_ack(size)
-                self._resend_expired()
         self._finish(total)
         self.stats.seconds = time.monotonic() - started
         return self.stats
@@ -149,7 +148,12 @@ class Sender:
 
     def _wait_for_ack(self, size):
         packet = self._receive()
-        if packet is None or packet[0] != ACK:
+        if packet is None:
+            # Resend only when no ACK is waiting in the socket buffer.
+            # Otherwise packets that did arrive would be sent again.
+            self._resend_expired()
+            return
+        if packet[0] != ACK:
             return
         entry = self.in_flight.pop(packet[1], None)
         if entry is None:
@@ -178,7 +182,8 @@ class Sender:
             if packet and packet[0] == FIN_ACK:
                 self.stats.hash_ok = packet[2] == b"\x01"
                 return
-            self._resend_expired()
+            if packet is None:
+                self._resend_expired()
 
 
 class Receiver:
