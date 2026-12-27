@@ -1,0 +1,10 @@
+condition,loss_percent,run,packets,retransmissions,hash_ok,seconds,goodput_MBps
+loopback_proxy,0,1,749,0,True,0.3296,3.181
+loopback_proxy,0,2,749,0,True,0.2953,3.551
+loopback_proxy,0,3,749,0,True,0.284,3.693
+loopback_proxy,5,1,749,88,True,0.9619,1.09
+loopback_proxy,5,2,749,80,True,0.8506,1.233
+loopback_proxy,5,3,749,75,True,0.9358,1.121
+loopback_proxy,10,1,749,171,True,1.6824,0.623
+loopback_proxy,10,2,749,161,True,1.3125,0.799
+loopback_proxy,10,3,749,178,True,1.6842,0.623
