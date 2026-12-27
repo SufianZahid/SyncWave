@@ -68,4 +68,5 @@ such runs, so they do not show the behaviour of a real network.
 | `experiments/` | measurement scripts, graphs, lossy UDP proxy |
 | `network/` | router, packet loss and firewall scripts |
 | `tests/` | automated tests |
+| `captures/` | Wireshark captures with [notes](captures/README.md) |
 | `docs/` | [protocol](docs/protocol.md), [lab set-up](docs/network-setup.md), [test plan](docs/test-plan.md) |
